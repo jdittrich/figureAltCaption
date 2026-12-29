@@ -38,24 +38,20 @@ import re #regex
 import logging
 logger = logging.getLogger('MARKDOWN')
 
-FIGURES = [u'^\s*'+IMAGE_LINK_RE, u'^\s*'+IMAGE_REFERENCE_RE] #is: linestart, any whitespace (even none), image, any whitespace (even none), line ends.
+FIGURES = [IMAGE_LINK_RE, IMAGE_REFERENCE_RE]
 CAPTION = r'\[(?P<caption>[^\]]*)\]' # Get the contents within the first set of brackets
 ATTR = r'\{(?P<attributes>[^\}]*)\}'
 
 # This is the core part of the extension
 class FigureCaptionProcessor(BlockProcessor):
-    FIGURES_RE = re.compile('|'.join(f for f in FIGURES)) # Identifies the figures
+    # Allow wrapping inside the caption, but require a standalone image.
+    FIGURES_RE = re.compile(r'^\s*(?:' + '|'.join(FIGURES) +
+                            r')\s*(?:' + ATTR + r')?\s*$')
     CAPTION_RE = re.compile(CAPTION) # Identifies the figure caption
     ATTR_RE = re.compile(ATTR) # Identifies the figure caption
 
     def test(self, parent, block): # is the block relevant
-        # Wenn es ein Bild gibt und das Bild alleine im paragraph ist, und das Bild nicht schon einen figure parent hat, returne True
-        isImage = bool(self.FIGURES_RE.search(block))
-        isOnlyOneLine = (len(block.splitlines())== 1)
-        isInFigure = (parent.tag == 'figure')
-        
-        # print(block, isImage, isOnlyOneLine, isInFigure, "T,T,F")
-        if (isImage and isOnlyOneLine and not isInFigure):
+        if parent.tag != 'figure' and self.FIGURES_RE.match(block):
             print(block)
             return True
         else:
